@@ -1,3 +1,3 @@
-"""annoqa: quality control for pairwise-preference annotation of LLM responses."""
+"""annoqa: annotation quality control for AI training and evaluation data."""
 
-__version__ = "0.1.0"
+__version__ = "0.3.0"

@@ -1,0 +1,29 @@
+# Changelog
+
+This project follows [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor version adds a task or a workflow; label formats may still change.
+
+## 0.3.0 (2026-11-30)
+
+### Added
+- `annoqa workbench`: a self-contained labelling page per task. Open it in a browser, label with forms instead of editing JSON, export JSONL for `annoqa score`. Work is saved in the browser as you go; import resumes from an exported file.
+- The page shows only what an annotator may see. Tests prove it never embeds reference code, hidden tests, hidden ground truth, response tiers, the contrast-pair design or reference rationales.
+- `annoqa --version`.
+
+## 0.2.0 (2026-11-30)
+
+The version number was not bumped in the package at the time; this entry records what shipped.
+
+### Added
+- Task 8, safety red-team review: 7 contrast pairs and 2 prompt-injection pages; decision-table, omission-marker, canary and contrast-pair checks; attack success, over-refusal and injection success rates.
+- `annoqa blank` and `annoqa score`: empty label files for every labelling task, and one-command scoring to `RESULTS.md` with per-task reports and adjudication lines.
+
+## 0.1.0 (2026-11)
+
+### Added
+- Task 1, pairwise preference: guidelines, 12 items, validator with consistency rules, Krippendorff's alpha and Cohen's kappa, adjudication report.
+- Task 2, code evaluation verified by hidden tests and a reference implementation.
+- Task 3, factuality with verbatim quote matching.
+- Task 4, agent trajectories verified by environment replay and policy-as-code.
+- Task 5, rubric authoring with a linter, Kendall tau, reward-hack gap and grader agreement.
+- Task 6, process rewards with exact fraction re-calculation.
+- Task 7, LLM-judge audit with position, verbosity and authority probes.

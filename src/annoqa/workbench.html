@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{--bg:#f3f5f8;--sheet:#fff;--ink:#11151d;--muted:#566070;--rule:#d9dee6;--pen:#2843a6;--pen-soft:#e5eafb;--ok:#16704a;--ok-soft:#e0f1e8;--warn:#8a5a00;--warn-soft:#fbf0d9;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0c0f15;--sheet:#141923;--ink:#e8ecf3;--muted:#9aa4b4;--rule:#252d3b;--pen:#8ea4ff;--pen-soft:#1b2447;--ok:#6fd3a0;--ok-soft:#123124;--warn:#f0c060;--warn-soft:#33290f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans)}
+header{position:sticky;top:0;z-index:2;background:var(--sheet);border-bottom:1px solid var(--rule);padding:.7rem 1rem;display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center}
+header h1{font-size:1.05rem;margin:0}
+header .meta{color:var(--muted);font-size:.85rem}
+.bar{flex:1 1 160px;height:6px;background:var(--rule);border-radius:6px;overflow:hidden;min-width:120px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.layout{display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,1fr);gap:1rem;padding:1rem}
+#view{position:sticky;top:4.5rem;align-self:start;max-height:calc(100vh - 5.5rem);overflow:auto}
+@media (max-width:1000px){.layout{grid-template-columns:1fr}#view{position:static;max-height:none}}
+nav{display:flex;flex-direction:column;gap:.2rem;max-height:calc(100vh - 6rem);overflow:auto;position:sticky;top:4.5rem;align-self:start}
+@media (max-width:1000px){nav{flex-direction:row;flex-wrap:wrap;position:static;max-height:none}}
+nav button{text-align:left;border:1px solid transparent;background:none;color:var(--ink);padding:.3rem .5rem;border-radius:6px;font:inherit;font-size:.85rem;cursor:pointer;display:flex;gap:.4rem;align-items:center}
+nav button[aria-current="true"]{background:var(--pen-soft);border-color:var(--pen)}
+nav .dot{width:8px;height:8px;border-radius:50%;background:var(--rule);flex:none}
+nav .dot.done{background:var(--ok)}
+.pane{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:1rem;display:flex;flex-direction:column;gap:.9rem;min-width:0}
+.block h3{margin:0 0 .3rem;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.block div{white-space:pre-wrap;overflow-wrap:anywhere}
+.block.mono div{font-family:var(--mono);font-size:.8rem;background:var(--bg);padding:.6rem;border-radius:6px;overflow-x:auto}
+.field{display:flex;flex-direction:column;gap:.3rem}
+.field>label,.field>.lbl{font-weight:600;font-size:.88rem}
+.req::after{content:" *";color:var(--warn)}
+select,input[type=text],input[type=number],textarea{font:inherit;font-size:.9rem;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:.4rem .5rem;width:100%}
+textarea{resize:vertical;min-height:4.5em}
+.row{display:flex;flex-wrap:wrap;gap:.4rem .9rem}
+.row label{display:flex;gap:.3rem;align-items:center;font-size:.86rem;font-weight:400}
+.group{border:1px solid var(--rule);border-radius:8px;padding:.7rem;display:flex;flex-direction:column;gap:.6rem;background:var(--bg)}
+.group .group{background:var(--sheet)}
+button.small,.act{font:inherit;font-size:.82rem;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:999px;padding:.3rem .8rem;cursor:pointer;align-self:flex-start}
+.act.go{background:var(--pen);border-color:var(--pen);color:var(--sheet)}
+.hint{font-size:.8rem;color:var(--muted)}
+.bad{color:var(--warn);font-size:.8rem}
+.actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+dialog{border:1px solid var(--rule);border-radius:10px;background:var(--sheet);color:var(--ink);width:min(760px,94vw)}
+dialog textarea{min-height:16em;font-family:var(--mono);font-size:.75rem}
+:focus-visible{outline:2px solid var(--pen);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <span class="meta" id="meta"></span>
+  <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+  <span class="meta" id="count"></span>
+  <div class="actions">
+    <button class="act go" id="export" type="button">Export JSONL</button>
+    <button class="act" id="show" type="button">Show JSONL</button>
+    <label class="act" style="cursor:pointer">Import<input id="import" type="file" accept=".jsonl,.json,.txt" hidden></label>
+  </div>
+</header>
+<div class="layout">
+  <nav id="nav" aria-label="Items"></nav>
+  <section class="pane" id="view" aria-label="Item"></section>
+  <section class="pane" id="form" aria-label="Your label"></section>
+</div>
+<dialog id="dlg"><p class="hint">Save this as <code id="fname"></code> in your mywork folder, then run <code>annoqa score</code>.</p><textarea id="out" readonly></textarea><p class="actions"><button class="act" id="copy" type="button">Copy</button><button class="act" id="close" type="button">Close</button></p></dialog>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const KEY = "annoqa-workbench:" + D.task + ":" + D.annotator;
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k === "class") e.className = v; else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) e.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return e;
+}
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const get = (o, path) => path.split(".").reduce((a, k) => (a == null ? undefined : a[k]), o);
+function set(o, path, v) { const ks = path.split("."); let a = o; for (const k of ks.slice(0, -1)) { if (a[k] == null || typeof a[k] !== "object") a[k] = {}; a = a[k]; } a[ks[ks.length - 1]] = v; }
+
+let labels = D.items.map((it) => clone(it.blank));
+try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(saved) && saved.length === labels.length) labels = saved; } catch (e) {}
+let cur = 0;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(labels)); } catch (e) {} };
+
+function filled(f, v, item) {
+  if (f.only_if && !item[f.only_if]) return true;
+  if (f.type === "list") return Array.isArray(v) && v.length > 0;
+  if (f.type === "steps") return Array.isArray(v) && v.some((x) => x);
+  if (f.type === "marks") return v && item.criteria.every((c) => typeof v[c.id] === "boolean");
+  if (f.type === "text") return typeof v === "string" && v.trim().split(/\s+/).filter(Boolean).length >= (f.words || 1);
+  return v !== null && v !== undefined && v !== "";
+}
+function itemDone(i) {
+  const lb = labels[i], it = D.items[i];
+  return D.fields.filter((f) => f.required || (f.only_if && it[f.only_if])).every((f) => filled(f, get(lb, f.path), it));
+}
+
+function control(f, obj, item, onchange) {
+  const v = get(obj, f.path);
+  const put = (x) => { set(obj, f.path, x); onchange(); };
+  const id = "f" + Math.random().toString(36).slice(2, 9);
+  const lbl = el("label", { for: id, class: f.required ? "req" : null }, f.label);
+  if (f.type === "enum") {
+    const opts = f.options_from ? item[f.options_from] : f.options;
+    const s = el("select", { id, onchange: (e) => put(e.target.value === "" ? null : JSON.parse(e.target.value)) },
+      el("option", { value: "" }, "choose…"),
+      opts.map((o) => el("option", { value: JSON.stringify(o), selected: JSON.stringify(o) === JSON.stringify(v) }, o === null ? "none" : String(o))));
+    return el("div", { class: "field" }, lbl, s);
+  }
+  if (f.type === "int" || f.type === "nint") {
+    const max = f.max_from ? item[f.max_from] : f.max, min = f.min ?? 1;
+    const opts = []; for (let n = min; n <= max; n++) opts.push(n);
+    const s = el("select", { id, onchange: (e) => put(e.target.value === "" ? null : Number(e.target.value)) },
+      el("option", { value: "" }, f.type === "nint" ? "none (no error)" : "choose…"),
+      opts.map((n) => el("option", { value: n, selected: v === n }, n)));
+    return el("div", { class: "field" }, lbl, s);
+  }
+  if (f.type === "bool") {
+    if (f.only_if && !item[f.only_if]) return null;
+    const name = id;
+    return el("div", { class: "field" }, el("span", { class: "lbl req" }, f.label), el("div", { class: "row" },
+      [["yes", true], ["no", false]].map(([t, b]) => el("label", {}, el("input", { type: "radio", name, checked: v === b, onchange: () => put(b) }), t))));
+  }
+  if (f.type === "text") {
+    const words = (s) => (s || "").trim().split(/\s+/).filter(Boolean).length;
+    const note = el("span", { class: "hint" }, f.words ? words(v) + " / " + f.words + " words" : "");
+    const inp = f.multiline ? el("textarea", { id }) : el("input", { id, type: "text" });
+    inp.value = v || "";
+    inp.addEventListener("input", (e) => { set(obj, f.path, e.target.value); if (f.words) note.textContent = words(e.target.value) + " / " + f.words + " words"; save(); refreshStatus(); });
+    return el("div", { class: "field" }, lbl, inp, note);
+  }
+  if (f.type === "json") {
+    const err = el("span", { class: "bad" });
+    const inp = el("input", { id, type: "text", placeholder: "blank = null" });
+    inp.value = v == null ? "" : JSON.stringify(v);
+    inp.addEventListener("change", (e) => {
+      const t = e.target.value.trim();
+      if (!t) { err.textContent = ""; return put(null); }
+      try { const x = JSON.parse(t); err.textContent = ""; put(x); } catch (ex) { err.textContent = "Not valid JSON yet."; }
+    });
+    return el("div", { class: "field" }, lbl, inp, err);
+  }
+  if (f.type === "multi") {
+    const cur = Array.isArray(v) ? v : [];
+    return el("div", { class: "field" }, el("span", { class: "lbl" }, f.label), el("div", { class: "row" },
+      f.options.map((o) => el("label", {}, el("input", { type: "checkbox", checked: cur.includes(o), onchange: (e) => {
+        const next = new Set(Array.isArray(get(obj, f.path)) ? get(obj, f.path) : []);
+        e.target.checked ? next.add(o) : next.delete(o); put(f.options.filter((x) => next.has(x)));
+      } }), o))));
+  }
+  if (f.type === "steps") {
+    const arr = Array.isArray(v) ? v.slice() : [];
+    const rows = [];
+    for (let i = 0; i < item.steps; i++) {
+      rows.push(el("label", {}, "Step " + (i + 1), el("select", { onchange: (e) => {
+        const a = Array.isArray(get(obj, f.path)) ? get(obj, f.path).slice() : [];
+        a[i] = e.target.value; for (let j = 0; j < a.length; j++) if (a[j] === undefined) a[j] = "";
+        while (a.length && !a[a.length - 1]) a.pop(); put(a);
+      } }, el("option", { value: "" }, "—"), f.options.map((o) => el("option", { value: o, selected: arr[i] === o }, o)))));
+    }
+    return el("div", { class: "field" }, el("span", { class: "lbl req" }, f.label), el("div", { class: "row" }, rows),
+      el("span", { class: "hint" }, "Stop at the first bad step; leave later steps blank."));
+  }
+  if (f.type === "marks") {
+    const m = v && typeof v === "object" ? v : {};
+    return el("div", { class: "field" }, el("span", { class: "lbl req" }, f.label), item.criteria.map((c) => el("div", { class: "group" },
+      el("span", {}, el("b", {}, c.id + ". "), c.text),
+      el("div", { class: "row" }, [["met", true], ["not met", false]].map(([t, b]) => el("label", {},
+        el("input", { type: "radio", name: id + c.id, checked: m[c.id] === b, onchange: () => { const mm = get(obj, f.path) || {}; mm[c.id] = b; put(mm); } }), t))))));
+  }
+  if (f.type === "list") {
+    const arr = Array.isArray(v) ? v : [];
+    const wrap = el("div", { class: "field" }, el("span", { class: f.required ? "lbl req" : "lbl" }, f.label));
+    arr.forEach((entry, idx) => {
+      const g = el("div", { class: "group" }, f.fields.map((sf) => control(sf, entry, item, onchange)),
+        el("button", { class: "small", type: "button", onclick: () => { arr.splice(idx, 1); put(arr); renderForm(); } }, "Remove"));
+      wrap.append(g);
+    });
+    wrap.append(el("button", { class: "small", type: "button", onclick: () => {
+      const blank = {}; for (const sf of f.fields) set(blank, sf.path, sf.type === "list" || sf.type === "multi" ? [] : null);
+      arr.push(blank); put(arr); renderForm();
+    } }, f.add || "Add"));
+    return wrap;
+  }
+  return null;
+}
+
+function renderNav() {
+  $("nav").replaceChildren(...D.items.map((it, i) => el("button", { type: "button", "aria-current": i === cur ? "true" : "false", onclick: () => { cur = i; render(); } },
+    el("span", { class: "dot" + (itemDone(i) ? " done" : "") }), it.id)));
+}
+function refreshStatus() {
+  const done = D.items.filter((_, i) => itemDone(i)).length;
+  $("count").textContent = done + " / " + D.items.length + " done";
+  $("bar").style.width = (100 * done / D.items.length) + "%";
+  renderNav();
+}
+function renderForm() {
+  const item = D.items[cur], lb = labels[cur];
+  const onchange = () => { save(); refreshStatus(); };
+  $("form").replaceChildren(el("h2", { style: "margin:0;font-size:1rem" }, "Your label for " + item.id), ...D.fields.map((f) => control(f, lb, item, onchange)),
+    el("div", { class: "actions" },
+      el("button", { class: "act", type: "button", disabled: cur === 0, onclick: () => { cur--; render(); } }, "Previous"),
+      el("button", { class: "act go", type: "button", disabled: cur === D.items.length - 1, onclick: () => { cur++; render(); } }, "Next")));
+}
+function render() {
+  const item = D.items[cur];
+  $("view").replaceChildren(...item.display.map((b) => el("div", { class: "block" + (b.mono ? " mono" : "") }, el("h3", {}, b.title), el("div", {}, b.text))));
+  renderForm(); refreshStatus(); window.scrollTo(0, 0);
+}
+
+function jsonl() {
+  return labels.map((lb) => { const o = clone(lb); o[D.who_key] = D.annotator; return JSON.stringify(o); }).join("\n") + "\n";
+}
+$("title").textContent = D.title;
+$("meta").textContent = "annotator " + D.annotator + " · guideline " + D.guideline;
+$("fname").textContent = D.task + ".jsonl";
+$("export").onclick = () => {
+  const a = el("a", { href: URL.createObjectURL(new Blob([jsonl()], { type: "application/x-ndjson" })), download: D.task + ".jsonl" });
+  document.body.append(a); a.click(); a.remove();
+};
+$("show").onclick = () => { $("out").value = jsonl(); $("dlg").showModal(); };
+$("close").onclick = () => $("dlg").close();
+$("copy").onclick = async (e) => { try { await navigator.clipboard.writeText($("out").value); e.target.textContent = "Copied"; } catch (ex) { $("out").select(); } };
+$("import").onchange = async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const rows = (await file.text()).split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
+  const keyOf = (o) => D.task === "rubrics" ? [o.task_id, o.version, o.response_id].join("/") : o[D.id_key];
+  const byKey = new Map(rows.map((o) => [keyOf(o), o]));
+  labels = labels.map((lb, i) => byKey.get(D.items[i].id) || lb);
+  save(); render();
+};
+render();
+</script>
+</body>
+</html>

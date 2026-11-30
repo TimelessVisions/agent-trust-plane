@@ -25,6 +25,8 @@ uv run annoqa blank --annotator yourname          # writes mywork/<task>.jsonl a
 uv run annoqa score --annotator yourname          # writes mywork/RESULTS.md and mywork/reports/<task>.md
 ```
 
+Prefer forms to JSON? `uv run annoqa workbench --annotator yourname` writes one labelling page per task into `mywork/`. Open it in a browser, label, and use **Export JSONL** to save `mywork/<task>.jsonl`; your progress is kept in the browser between sessions. The page shows only what an annotator may see.
+
 `RESULTS.md` gives, per task: how many items are labelled, format errors, labels that a mechanical check proves wrong (hidden tests, environment replay, the policy engine or exact re-calculation), and agreement with the reference with Cohen's kappa. Every disagreement gets a line for an adjudication note, because a disagreement with the reference is not automatically the annotator's mistake. Unfinished lines are skipped, so you can score as you go.
 
 ## Task 1: pairwise preference

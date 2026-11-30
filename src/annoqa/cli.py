@@ -17,7 +17,10 @@ from annoqa.validate import validate
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="annoqa", description="Quality checks for pairwise-preference annotation.")
+    from annoqa import __version__
+
+    parser = argparse.ArgumentParser(prog="annoqa", description="Annotation quality control for AI training data.")
+    parser.add_argument("--version", action="version", version=f"annoqa {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_val = sub.add_parser("validate", help="check label files against the schema and consistency rules")
@@ -98,7 +101,14 @@ def main(argv: list[str] | None = None) -> int:
     p_sc2.add_argument("--dir", type=Path, default=Path("mywork"))
     p_sc2.add_argument("--out", type=Path, help="where to write RESULTS.md (default: <dir>/RESULTS.md)")
 
+    p_wb = sub.add_parser("workbench", help="write a labelling page per task (open in a browser, export JSONL)")
+    p_wb.add_argument("--annotator", required=True)
+    p_wb.add_argument("--dir", type=Path, default=Path("mywork"))
+    p_wb.add_argument("--task", action="append", help="only this task (repeatable); default: all")
+
     args = parser.parse_args(argv)
+    if args.command == "workbench":
+        return _workbench(args)
     if args.command in ("blank", "score"):
         return _practice(args)
     if args.command == "safety-check":
@@ -161,6 +171,24 @@ def _safety(args: argparse.Namespace) -> int:
     n_err = sum(f.kind == "error" for f in findings)
     print(f"{len(labels)} label(s): {n_err} error(s), {sum(f.kind == 'mismatch' for f in findings)} mismatch(es)")
     return 1 if n_err else 0
+
+
+def _workbench(args: argparse.Namespace) -> int:
+    from annoqa.practice import TASKS
+    from annoqa.workbench import write_workbench
+
+    if not args.annotator.strip() or args.annotator == "ref":
+        print("error: pick your own annotator id (not empty, not 'ref')", file=sys.stderr)
+        return 2
+    tasks = args.task or list(TASKS)
+    unknown = [t for t in tasks if t not in TASKS]
+    if unknown:
+        print(f"error: unknown task(s) {', '.join(unknown)}; choose from {', '.join(TASKS)}", file=sys.stderr)
+        return 2
+    for path in write_workbench(args.dir, args.annotator, tasks):
+        print(f"wrote {path}")
+    print(f"open a page in your browser, label, then Export JSONL into {args.dir}/ and run annoqa score")
+    return 0
 
 
 def _practice(args: argparse.Namespace) -> int:

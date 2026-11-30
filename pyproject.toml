@@ -1,7 +1,7 @@
 [project]
 name = "annotation-qa-kit"
-version = "0.1.0"
-description = "Guidelines, validation and inter-annotator agreement for pairwise-preference annotation of LLM responses."
+version = "0.3.0"
+description = "Annotation quality control for AI training data: guidelines, mechanical checks, agreement and adjudication across eight task types."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
