@@ -2,6 +2,11 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor version adds a task or a workflow; label formats may still change.
 
+## 0.8.0 (2026-11-30)
+
+### Added
+- `annoqa monitor`: per-annotator quality signals over a session, in labelling order: accuracy drift between halves (flag at a 25-point drop), straightlining measured against the reference's own answer distribution, rationale shrinkage (under 60% of the first half), and more proven-wrong labels late in the session. Signals with too few labels are reported as not measured.
+
 ## 0.7.0 (2026-11-30)
 
 ### Added

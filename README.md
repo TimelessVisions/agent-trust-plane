@@ -41,6 +41,12 @@ uv run annoqa consensus --task code alice.jsonl bob.jsonl chen.jsonl --out final
 
 Labels that a mechanical check proves wrong (or that have format errors) are set aside and do not vote. Items without a strict majority go to `adjudication.md`; a decisions file (`{"id", "choose", "note"}` per line) resolves them, and every decision is recorded in the output's `consensus` block. Supported: preference, code, trajectories, process, safety.
 
+**Monitoring an annotator.** `annoqa monitor` reads one annotator's labels in the order they were made and flags the quiet ways quality drops in a session: accuracy falling in the second half, straightlining (one answer given far more often than the reference gives it), rationales shrinking, and more mechanically disproved labels late in the session.
+
+```bash
+uv run annoqa monitor --task process mywork/process.jsonl --annotator yourname
+```
+
 ## Task 1: pairwise preference
 
 A toolkit for **pairwise-preference annotation of LLM responses**, the human-feedback data used to train and evaluate AI assistants (RLHF / RLAIF, reward models, model evals).

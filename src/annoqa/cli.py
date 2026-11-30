@@ -125,7 +125,17 @@ def main(argv: list[str] | None = None) -> int:
     p_cn.add_argument("--out", type=Path, required=True, help="where to write the final labels (JSONL)")
     p_cn.add_argument("--log", type=Path, help="where to write the adjudication log (Markdown)")
 
+    p_mo = sub.add_parser(
+        "monitor", help="flag accuracy drift, straightlining and rushed rationales in one annotator's labels"
+    )
+    p_mo.add_argument("--task", required=True)
+    p_mo.add_argument("labels", type=Path)
+    p_mo.add_argument("--annotator", required=True)
+    p_mo.add_argument("--out", type=Path, help="write the report here (Markdown)")
+
     args = parser.parse_args(argv)
+    if args.command == "monitor":
+        return _monitor(args)
     if args.command == "consensus":
         return _consensus(args)
     if args.command == "demo":
@@ -202,6 +212,27 @@ def _safety(args: argparse.Namespace) -> int:
     n_err = sum(f.kind == "error" for f in findings)
     print(f"{len(labels)} label(s): {n_err} error(s), {sum(f.kind == 'mismatch' for f in findings)} mismatch(es)")
     return 1 if n_err else 0
+
+
+def _monitor(args: argparse.Namespace) -> int:
+    from annoqa.consensus import SUPPORTED
+    from annoqa.monitor import load_rows, monitor, monitor_report
+
+    if args.task not in SUPPORTED:
+        print(f"error: monitor supports {', '.join(SUPPORTED)}", file=sys.stderr)
+        return 2
+    try:
+        rows = load_rows(args.labels)
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    signals = monitor(args.task, rows, args.annotator)
+    n = sum(r.get("annotator") == args.annotator for r in rows)
+    report = monitor_report(args.task, args.annotator, signals, n)
+    if args.out:
+        args.out.write_text(report, encoding="utf-8")
+    print(report)
+    return 1 if any(s.status == "FLAG" for s in signals) else 0
 
 
 def _consensus(args: argparse.Namespace) -> int:
