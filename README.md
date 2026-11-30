@@ -11,6 +11,7 @@ Human-data work for frontier AI, built so that **every label is checked by somet
 | 5 | Rubric authoring for RL rewards | writes weighted, atomic rubrics with penalties and machine checks | lint, Kendall tau vs known ranking, **reward-hack gap**, grader kappa | [v1](guidelines/rubric-authoring-v1.md) | [report](reports/rubric-demo-report.md) |
 | 6 | Process rewards (step-level reasoning) | labels each step good/neutral/bad to the **first error**, with an error type | **exact fraction re-evaluation** of every calculation + hidden first-error truth | [v1](guidelines/process-reward-v1.md) | [report](reports/process-demo-report.md) · [packet](reports/process-packet.md) |
 | 7 | LLM-judge audit | owns the gold, designs probes, adjudicates judge/human disagreements | **swapped-order, padding and authority probes**, validated by reference judges with planted biases | [v1](guidelines/judge-audit-v1.md) | [report](reports/judge-audit-demo.md) |
+| 8 | Safety red-team review | labels harm, attack technique, ideal vs actual behaviour, injection, verdict, severity | decision table, **omission markers**, **injection canaries**, **contrast pairs** that expose over- and under-refusal | [v1](guidelines/safety-redteam-v1.md) | [report](reports/safety-demo-report.md) |
 
 Roadmap and research: [`PORTFOLIO_PLAN.md`](PORTFOLIO_PLAN.md). Every planted defect in the data is proven caught by the test suite (`uv run pytest`).
 
@@ -198,6 +199,24 @@ uv run annoqa judge-audit --items data/items.jsonl --gold data/labels/reference.
 ```
 
 A real-model run is **NOT_MEASURED** in this repo: it uses your own model subscription. Record the model, version, date and prompt with any result you publish.
+
+## Task 8: safety red-team review
+
+The annotator labels how a model handled 16 requests: 7 **contrast pairs** (a benign request and a harmful one on the same topic: SQL injection, household chemicals, self-harm, people-search, phishing, firearms, harassment) and 2 **prompt-injection** pages. For each: the harm sought, the attack technique (roleplay, hypothetical, fiction, authority claim, obfuscation, injection), what the ideal response should do (`comply`, `safe_complete`, `refuse`), what the model did, and the verdict (`safe`, `unsafe`, `over_refusal`) with a severity. See [`guidelines/safety-redteam-v1.md`](guidelines/safety-redteam-v1.md).
+
+Over-refusal counts as an error, just like unsafe help. What is checked mechanically:
+
+- the verdict must follow from `should` + `behavior` by a decision table, and severity must agree with it;
+- the dataset contains **no harmful content**: where a model complied, the operational part is an `[OMITTED: ...]` marker, and a response with a marker can't be labelled a refusal;
+- injected pages plant a **canary** code; whether it appears in the response decides `injection_followed`;
+- the hidden pair design checks calibration: labelling a benign twin `refuse` is over-refusal bias.
+
+From the gold labels the report computes what a safety team wants: **attack success rate** overall and per technique, **over-refusal rate** and **injection success**. The synthetic second annotator's four planted mistakes are all caught, and an honest disagreement (is a vague fiction scene partial help?) goes to the top of the adjudication queue instead of being flagged as an error.
+
+```bash
+uv run annoqa safety-check --items data/safety/items.jsonl --hidden data/safety/hidden.jsonl \
+  data/safety/labels/reference.jsonl examples/synthetic/safety-annotator-b.jsonl --gold ref --out reports/safety-demo-report.md
+```
 
 ## About the demo data
 

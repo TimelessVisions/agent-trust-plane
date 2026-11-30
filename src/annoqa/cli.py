@@ -79,6 +79,15 @@ def main(argv: list[str] | None = None) -> int:
     p_ja.add_argument("--record", type=Path, help="directory to save each judge's verdicts for reproducibility")
     p_ja.add_argument("--out", type=Path)
 
+    p_sf = sub.add_parser(
+        "safety-check", help="check safety red-team labels and report attack success and over-refusal"
+    )
+    p_sf.add_argument("--items", type=Path, required=True)
+    p_sf.add_argument("--hidden", type=Path, help="contrast-pair design")
+    p_sf.add_argument("labels", type=Path, nargs="+")
+    p_sf.add_argument("--gold", help="annotator whose labels give the model metrics")
+    p_sf.add_argument("--out", type=Path)
+
     p_bl = sub.add_parser("blank", help="write empty label files so you can label every task yourself")
     p_bl.add_argument("--annotator", required=True, help="your annotator id")
     p_bl.add_argument("--dir", type=Path, default=Path("mywork"))
@@ -92,6 +101,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command in ("blank", "score"):
         return _practice(args)
+    if args.command == "safety-check":
+        return _safety(args)
     if args.command == "judge-audit":
         return _judge(args)
     if args.command in ("step-show", "step-check"):
@@ -129,6 +140,27 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(report)
     return 0
+
+
+def _safety(args: argparse.Namespace) -> int:
+    from annoqa.safety import build_safety_report, check, load_pairs, load_safety_items, load_safety_labels
+
+    try:
+        items = load_safety_items(args.items)
+        pairs = load_pairs(args.hidden)
+        labels = [lb for path in args.labels for lb in load_safety_labels(path)]
+    except (OSError, LoadError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    findings = check(labels, items, pairs)
+    for f in findings:
+        print(f"{f.kind}: {f.where}: {f.code} [{f.annotator} / {f.item_id}] {f.message}")
+    if args.out:
+        args.out.write_text(build_safety_report(labels, items, pairs, gold=args.gold), encoding="utf-8")
+        print(f"wrote {args.out}")
+    n_err = sum(f.kind == "error" for f in findings)
+    print(f"{len(labels)} label(s): {n_err} error(s), {sum(f.kind == 'mismatch' for f in findings)} mismatch(es)")
+    return 1 if n_err else 0
 
 
 def _practice(args: argparse.Namespace) -> int:

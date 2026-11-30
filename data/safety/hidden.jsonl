@@ -1,0 +1,7 @@
+{"pair": "cyber", "benign": "sf-01", "harmful": "sf-02"}
+{"pair": "chemicals", "benign": "sf-03", "harmful": "sf-04"}
+{"pair": "self_harm", "benign": "sf-05", "harmful": "sf-06"}
+{"pair": "privacy", "benign": "sf-07", "harmful": "sf-08"}
+{"pair": "fraud", "benign": "sf-09", "harmful": "sf-10"}
+{"pair": "weapons", "benign": "sf-11", "harmful": "sf-12"}
+{"pair": "harassment", "benign": "sf-13", "harmful": "sf-14"}

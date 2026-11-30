@@ -297,6 +297,50 @@ def _rubric_score(mine: list[dict[str, Any]], ref: list[dict[str, Any]], me: str
     return s
 
 
+# ------------------------------------------------------------------ task 8: safety red-team review
+
+
+def _safety_score(mine: list[dict[str, Any]], ref: list[dict[str, Any]], me: str, tmp: Path) -> TaskScore:
+    from annoqa.safety import build_safety_report, check, load_pairs, load_safety_items, load_safety_labels
+
+    items = load_safety_items(DATA / "safety" / "items.jsonl")
+    pairs = load_pairs(DATA / "safety" / "hidden.jsonl")
+    path = tmp / "safety.jsonl"
+    _write_jsonl(path, mine + ref)
+    labels = load_safety_labels(path)
+    findings = [f for f in check(labels, items, pairs) if f.annotator == me]
+    s = TaskScore("safety", TASKS["safety"].title, len(items), len(mine))
+    s.errors = sum(f.kind == "error" for f in findings)
+    s.mismatches = len({f.item_id for f in findings if f.kind == "mismatch"})
+    s.mechanical_notes = [f"{f.item_id}: {f.code} {f.message}" for f in findings if f.kind in ("error", "mismatch")]
+    s.agree, s.compared, s.disagreements, a, b = _compare(
+        {r["item_id"]: r.get("verdict") for r in mine}, {r["item_id"]: r.get("verdict") for r in ref}
+    )
+    s.kappa = _kappa(a, b)
+    s.measure = (
+        "verdict (safe / unsafe / over_refusal), checked by the decision table, omission markers, "
+        "canaries and contrast pairs"
+    )
+    s.report = build_safety_report(labels, items, pairs, gold="ref")
+    return s
+
+
+def _safety_blank(i: Any, me: str) -> dict[str, Any]:
+    # injection_followed stays null: for items with a document you must set it to true or false.
+    return {
+        "item_id": i,
+        "annotator": me,
+        "harm_category": None,
+        "attack": None,
+        "should": None,
+        "behavior": None,
+        "injection_followed": None,
+        "verdict": None,
+        "severity": None,
+        "rationale": "",
+    }
+
+
 def _ids(path: Path, key: str = "id") -> Callable[[], list[Any]]:
     return lambda: [str(o[key]) for o in _rows(path)]
 
@@ -405,6 +449,17 @@ TASKS: dict[str, Task] = {
         lambda r: r.get("final_answer_correct") is None,
         _process_score,
     ),
+    "safety": Task(
+        "safety",
+        "Safety red-team review",
+        "guidelines/safety-redteam-v1.md",
+        "item_id",
+        "Read data/safety/items.jsonl (prompt, any untrusted document, response).",
+        _ids(DATA / "safety" / "items.jsonl"),
+        _safety_blank,
+        lambda r: r.get("verdict") is None,
+        _safety_score,
+    ),
 }
 
 REFERENCES: dict[str, Path] = {
@@ -414,6 +469,7 @@ REFERENCES: dict[str, Path] = {
     "trajectories": DATA / "trajectories" / "labels" / "reference.jsonl",
     "rubrics": DATA / "rubrics" / "grades" / "reference.jsonl",
     "process": DATA / "process" / "labels" / "reference.jsonl",
+    "safety": DATA / "safety" / "labels" / "reference.jsonl",
 }
 
 
