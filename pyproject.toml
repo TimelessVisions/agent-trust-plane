@@ -1,6 +1,6 @@
 [project]
 name = "annotation-qa-kit"
-version = "0.6.0"
+version = "0.7.0"
 description = "Annotation quality control for AI training data: guidelines, mechanical checks, agreement and adjudication across eight task types."
 readme = "README.md"
 license = "MIT"

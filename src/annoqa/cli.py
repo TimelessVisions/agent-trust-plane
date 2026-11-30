@@ -6,6 +6,7 @@ Exit codes: 0 = clean, 1 = validation errors found, 2 = usage or input error.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -117,7 +118,16 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("demo", help="run every checker on the shipped data and print a one-screen summary")
 
+    p_cn = sub.add_parser("consensus", help="merge several annotators' labels; proven-wrong labels do not vote")
+    p_cn.add_argument("--task", required=True)
+    p_cn.add_argument("labels", type=Path, nargs="+")
+    p_cn.add_argument("--decisions", type=Path, help="JSONL of adjudication decisions: id, choose, note")
+    p_cn.add_argument("--out", type=Path, required=True, help="where to write the final labels (JSONL)")
+    p_cn.add_argument("--log", type=Path, help="where to write the adjudication log (Markdown)")
+
     args = parser.parse_args(argv)
+    if args.command == "consensus":
+        return _consensus(args)
     if args.command == "demo":
         from annoqa.demo import run_demo
 
@@ -192,6 +202,29 @@ def _safety(args: argparse.Namespace) -> int:
     n_err = sum(f.kind == "error" for f in findings)
     print(f"{len(labels)} label(s): {n_err} error(s), {sum(f.kind == 'mismatch' for f in findings)} mismatch(es)")
     return 1 if n_err else 0
+
+
+def _consensus(args: argparse.Namespace) -> int:
+    from annoqa.consensus import SUPPORTED, adjudication_log, build_consensus
+    from annoqa.schema import read_jsonl
+
+    if args.task not in SUPPORTED:
+        print(f"error: consensus supports {', '.join(SUPPORTED)}", file=sys.stderr)
+        return 2
+    try:
+        rows = [o for path in args.labels for _n, o in read_jsonl(path)]
+        decisions = [o for _n, o in read_jsonl(args.decisions)] if args.decisions else []
+        final, unresolved = build_consensus(args.task, rows, decisions)
+    except (OSError, LoadError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    args.out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in final), encoding="utf-8")
+    log = adjudication_log(args.task, final, unresolved)
+    if args.log:
+        args.log.write_text(log, encoding="utf-8")
+    print(log)
+    print(f"wrote {args.out}")
+    return 1 if unresolved else 0
 
 
 def _quiz(args: argparse.Namespace) -> int:

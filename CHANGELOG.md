@@ -2,6 +2,11 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor version adds a task or a workflow; label formats may still change.
 
+## 0.7.0 (2026-11-30)
+
+### Added
+- `annoqa consensus`: merges several annotators' labels into one dataset. Labels with format errors or mechanical contradictions are set aside and do not vote; strict majority wins; items without one go to an adjudication log and are resolved by a recorded decisions file. Each output label carries a `consensus` block (method, votes, who was set aside and why).
+
 ## 0.6.0 (2026-11-30)
 
 ### Added

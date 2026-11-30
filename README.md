@@ -31,6 +31,16 @@ Before labelling a task, take its qualification quiz, the kind labelling platfor
 
 `RESULTS.md` gives, per task: how many items are labelled, format errors, labels that a mechanical check proves wrong (hidden tests, environment replay, the policy engine or exact re-calculation), and agreement with the reference with Cohen's kappa. Every disagreement gets a line for an adjudication note, because a disagreement with the reference is not automatically the annotator's mistake. Unfinished lines are skipped, so you can score as you go.
 
+## Running a labelling team
+
+**Consensus with adjudication.** With several annotators per item, `annoqa consensus` merges their labels into one final dataset:
+
+```bash
+uv run annoqa consensus --task code alice.jsonl bob.jsonl chen.jsonl --out final.jsonl --log adjudication.md
+```
+
+Labels that a mechanical check proves wrong (or that have format errors) are set aside and do not vote. Items without a strict majority go to `adjudication.md`; a decisions file (`{"id", "choose", "note"}` per line) resolves them, and every decision is recorded in the output's `consensus` block. Supported: preference, code, trajectories, process, safety.
+
 ## Task 1: pairwise preference
 
 A toolkit for **pairwise-preference annotation of LLM responses**, the human-feedback data used to train and evaluate AI assistants (RLHF / RLAIF, reward models, model evals).
