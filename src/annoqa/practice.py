@@ -602,6 +602,9 @@ def write_results(directory: Path, me: str, results: Path | None = None) -> tupl
     for s in scores:
         if s.report:
             (reports / f"{s.task}.md").write_text(s.report, encoding="utf-8")
+    from annoqa.quiz import results_section
+
     target = results or directory / "RESULTS.md"
-    target.write_text(build_results(scores, me), encoding="utf-8")
+    text = build_results(scores, me) + "\n".join(results_section(directory)) + "\n"
+    target.write_text(text, encoding="utf-8")
     return scores, target

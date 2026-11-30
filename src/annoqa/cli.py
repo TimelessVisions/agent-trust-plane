@@ -109,7 +109,15 @@ def main(argv: list[str] | None = None) -> int:
     p_dc = sub.add_parser("datacards", help="regenerate data/DATACARDS.md from the data")
     p_dc.add_argument("--check", action="store_true", help="fail if the committed data cards are out of date")
 
+    p_qz = sub.add_parser("quiz", help="take a task's guideline quiz before labelling")
+    p_qz.add_argument("--task", required=True)
+    p_qz.add_argument("--annotator", required=True)
+    p_qz.add_argument("--dir", type=Path, default=Path("mywork"))
+    p_qz.add_argument("--answers", help="comma-separated option numbers, e.g. 2,1,3,2 (skips the prompts)")
+
     args = parser.parse_args(argv)
+    if args.command == "quiz":
+        return _quiz(args)
     if args.command == "datacards":
         return _datacards(args)
     if args.command == "workbench":
@@ -176,6 +184,32 @@ def _safety(args: argparse.Namespace) -> int:
     n_err = sum(f.kind == "error" for f in findings)
     print(f"{len(labels)} label(s): {n_err} error(s), {sum(f.kind == 'mismatch' for f in findings)} mismatch(es)")
     return 1 if n_err else 0
+
+
+def _quiz(args: argparse.Namespace) -> int:
+    from annoqa.quiz import GUIDELINES, PASS_MARK, ask, grade, questions_for, save_result
+
+    if args.task not in GUIDELINES:
+        print(f"error: unknown task {args.task!r}; choose from {', '.join(GUIDELINES)}", file=sys.stderr)
+        return 2
+    if not args.annotator.strip() or args.annotator == "ref":
+        print("error: pick your own annotator id (not empty, not 'ref')", file=sys.stderr)
+        return 2
+    if args.answers:
+        try:
+            answers = [int(x) - 1 for x in args.answers.split(",")]
+        except ValueError:
+            print("error: --answers takes numbers separated by commas, e.g. 2,1,3,2", file=sys.stderr)
+            return 2
+    else:
+        print(f"Quiz on {GUIDELINES[args.task]}: {len(questions_for(args.task))} questions, pass mark {PASS_MARK:.0%}.")
+        answers = ask(args.task)
+    result = grade(args.task, answers)
+    print(f"\nScore: {result['score']}/{result['total']}: {'pass' if result['passed'] else 'not passed'}")
+    for m in result["missed"]:
+        print(f'- {m["id"]}: the answer is "{m["correct"]}". {m["explain"]} See {m["section"]}.')
+    print(f"saved {save_result(args.dir, args.annotator, result)}")
+    return 0 if result["passed"] else 1
 
 
 def _datacards(args: argparse.Namespace) -> int:

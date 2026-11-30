@@ -2,6 +2,12 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor version adds a task or a workflow; label formats may still change.
 
+## 0.5.0 (2026-11-30)
+
+### Added
+- `annoqa quiz`: a qualification quiz per task (32 questions across all eight guidelines), interactive or with `--answers` for scripts. Each miss shows the right answer, the reason and the guideline section; pass mark 75%. Results are saved and included in `RESULTS.md`.
+- Tests check that every question cites a heading that exists in its guideline, so quizzes cannot drift from revised guidelines.
+
 ## 0.4.0 (2026-11-30)
 
 ### Added
