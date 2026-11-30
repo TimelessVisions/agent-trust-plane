@@ -79,7 +79,19 @@ def main(argv: list[str] | None = None) -> int:
     p_ja.add_argument("--record", type=Path, help="directory to save each judge's verdicts for reproducibility")
     p_ja.add_argument("--out", type=Path)
 
+    p_bl = sub.add_parser("blank", help="write empty label files so you can label every task yourself")
+    p_bl.add_argument("--annotator", required=True, help="your annotator id")
+    p_bl.add_argument("--dir", type=Path, default=Path("mywork"))
+    p_bl.add_argument("--task", action="append", help="only this task (repeatable); default: all")
+    p_bl.add_argument("--force", action="store_true", help="replace existing files (destroys their labels)")
+    p_sc2 = sub.add_parser("score", help="check your finished labels and write RESULTS.md with per-task reports")
+    p_sc2.add_argument("--annotator", required=True)
+    p_sc2.add_argument("--dir", type=Path, default=Path("mywork"))
+    p_sc2.add_argument("--out", type=Path, help="where to write RESULTS.md (default: <dir>/RESULTS.md)")
+
     args = parser.parse_args(argv)
+    if args.command in ("blank", "score"):
+        return _practice(args)
     if args.command == "judge-audit":
         return _judge(args)
     if args.command in ("step-show", "step-check"):
@@ -116,6 +128,41 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote {args.out}")
     else:
         print(report)
+    return 0
+
+
+def _practice(args: argparse.Namespace) -> int:
+    from annoqa.practice import TASKS, write_blanks, write_results
+
+    if not args.annotator.strip() or args.annotator == "ref":
+        print("error: pick your own annotator id (not empty, not 'ref')", file=sys.stderr)
+        return 2
+    if args.command == "blank":
+        tasks = args.task or list(TASKS)
+        unknown = [t for t in tasks if t not in TASKS]
+        if unknown:
+            print(f"error: unknown task(s) {', '.join(unknown)}; choose from {', '.join(TASKS)}", file=sys.stderr)
+            return 2
+        try:
+            for path in write_blanks(args.dir, args.annotator, tasks, force=args.force):
+                print(f"wrote {path}")
+        except FileExistsError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(f"next: read {args.dir / 'HOW-TO-LABEL.md'}")
+        return 0
+    try:
+        scores, target = write_results(args.dir, args.annotator, args.out)
+    except (OSError, LoadError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    for s in scores:
+        agreement = f"{s.agree}/{s.compared} agree with reference" if s.compared else "nothing compared yet"
+        print(
+            f"{s.title}: {s.done}/{s.total} labelled, {s.errors} format error(s), "
+            f"{s.mismatches} mechanical contradiction(s), {agreement}"
+        )
+    print(f"wrote {target}")
     return 0
 
 

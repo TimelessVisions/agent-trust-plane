@@ -14,6 +14,18 @@ Human-data work for frontier AI, built so that **every label is checked by somet
 
 Roadmap and research: [`PORTFOLIO_PLAN.md`](PORTFOLIO_PLAN.md). Every planted defect in the data is proven caught by the test suite (`uv run pytest`).
 
+## Label it yourself, then score it
+
+Anyone can try the tasks. You get an empty label for every item and the same mechanical checks the reference passed:
+
+```bash
+uv run annoqa blank --annotator yourname          # writes mywork/<task>.jsonl and mywork/HOW-TO-LABEL.md
+# ... fill in the labels, blind: don't open reference.jsonl or hidden.jsonl ...
+uv run annoqa score --annotator yourname          # writes mywork/RESULTS.md and mywork/reports/<task>.md
+```
+
+`RESULTS.md` gives, per task: how many items are labelled, format errors, labels that a mechanical check proves wrong (hidden tests, environment replay, the policy engine or exact re-calculation), and agreement with the reference with Cohen's kappa. Every disagreement gets a line for an adjudication note, because a disagreement with the reference is not automatically the annotator's mistake. Unfinished lines are skipped, so you can score as you go.
+
 ## Task 1: pairwise preference
 
 A toolkit for **pairwise-preference annotation of LLM responses**, the human-feedback data used to train and evaluate AI assistants (RLHF / RLAIF, reward models, model evals).
