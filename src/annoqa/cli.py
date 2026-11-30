@@ -139,7 +139,15 @@ def main(argv: list[str] | None = None) -> int:
     p_ex.add_argument("--annotator", help="use only this annotator's labels")
     p_ex.add_argument("--out", type=Path, required=True)
 
+    p_sc3 = sub.add_parser("schema", help="print, write or check the JSON Schemas for label files")
+    p_sc3.add_argument("--task", help="print this task's schema, or validate files against it")
+    p_sc3.add_argument("files", type=Path, nargs="*", help="label files to validate (with --task)")
+    p_sc3.add_argument("--write", action="store_true", help="regenerate schemas/*.schema.json")
+    p_sc3.add_argument("--check", action="store_true", help="fail if schemas/ is out of date")
+
     args = parser.parse_args(argv)
+    if args.command == "schema":
+        return _schema(args)
     if args.command == "export":
         return _export(args)
     if args.command == "monitor":
@@ -220,6 +228,41 @@ def _safety(args: argparse.Namespace) -> int:
     n_err = sum(f.kind == "error" for f in findings)
     print(f"{len(labels)} label(s): {n_err} error(s), {sum(f.kind == 'mismatch' for f in findings)} mismatch(es)")
     return 1 if n_err else 0
+
+
+def _schema(args: argparse.Namespace) -> int:
+    from annoqa.schemas import build_schemas, schemas_current, validate_file, write_schemas
+
+    if args.write:
+        for path in write_schemas():
+            print(f"wrote {path}")
+        return 0
+    if args.check:
+        stale = schemas_current()
+        if stale:
+            print(f"error: out of date: {', '.join(stale)}; run `annoqa schema --write`", file=sys.stderr)
+            return 1
+        print("schemas/ is up to date")
+        return 0
+    schemas = build_schemas()
+    if args.task not in schemas:
+        print(f"error: --task must be one of {', '.join(schemas)}", file=sys.stderr)
+        return 2
+    if not args.files:
+        print(json.dumps(schemas[args.task], indent=2))
+        return 0
+    bad = 0
+    for path in args.files:
+        try:
+            problems = validate_file(args.task, path)
+        except (OSError, ValueError) as exc:
+            print(f"error: {path}: {exc}", file=sys.stderr)
+            return 2
+        bad += len(problems)
+        for p in problems:
+            print(f"{path}: {p}")
+    print(f"{len(args.files)} file(s): {bad} schema problem(s)")
+    return 1 if bad else 0
 
 
 def _export(args: argparse.Namespace) -> int:

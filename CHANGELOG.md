@@ -2,6 +2,14 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor version adds a task or a workflow; label formats may still change.
 
+## 1.0.0 (2026-11-30)
+
+The label formats and the command line are now stable; see "Label formats and stability" in the README.
+
+### Added
+- `schemas/`: a JSON Schema for each of the seven label formats, generated from the checkers' constants. `annoqa schema --task T files...` validates label files; `annoqa schema --check` runs in CI and fails on drift.
+- Every shipped reference label file is validated against its schema in the test suite, and consensus output stays a valid label.
+
 ## 0.9.0 (2026-11-30)
 
 ### Added

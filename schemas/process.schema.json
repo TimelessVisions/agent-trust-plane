@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "annotation-qa-kit/process.schema.json",
+  "title": "Process reward (step labels)",
+  "description": "One finished process reward (step labels) label (format version 1). One JSON object per line.",
+  "x-format-version": "1",
+  "type": "object",
+  "properties": {
+    "solution_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "annotator": {
+      "type": "string",
+      "minLength": 1
+    },
+    "step_labels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "good",
+          "neutral",
+          "bad"
+        ]
+      }
+    },
+    "first_error_step": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "error_type": {
+      "enum": [
+        "arithmetic",
+        "misread",
+        "setup",
+        "logic",
+        null
+      ]
+    },
+    "final_answer_correct": {
+      "type": "boolean"
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1,
+      "description": "At least 15 words; the checker enforces the count."
+    }
+  },
+  "required": [
+    "solution_id",
+    "annotator",
+    "step_labels",
+    "first_error_step",
+    "error_type",
+    "final_answer_correct",
+    "rationale"
+  ],
+  "additionalProperties": true
+}

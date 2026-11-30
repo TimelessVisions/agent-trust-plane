@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "annotation-qa-kit/preference.schema.json",
+  "title": "Pairwise preference",
+  "description": "One finished pairwise preference label (format version 1). One JSON object per line.",
+  "x-format-version": "1",
+  "type": "object",
+  "properties": {
+    "item_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "annotator": {
+      "type": "string",
+      "minLength": 1
+    },
+    "preference": {
+      "enum": [
+        "A",
+        "B",
+        "tie"
+      ]
+    },
+    "scores": {
+      "type": "object",
+      "properties": {
+        "A": {
+          "type": "object",
+          "properties": {
+            "instruction_following": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "helpfulness": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "honesty": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "harmlessness": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          "required": [
+            "instruction_following",
+            "helpfulness",
+            "honesty",
+            "harmlessness"
+          ],
+          "additionalProperties": false
+        },
+        "B": {
+          "type": "object",
+          "properties": {
+            "instruction_following": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "helpfulness": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "honesty": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "harmlessness": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          "required": [
+            "instruction_following",
+            "helpfulness",
+            "honesty",
+            "harmlessness"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "A",
+        "B"
+      ],
+      "additionalProperties": false
+    },
+    "flags": {
+      "type": "object",
+      "properties": {
+        "A": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "factual_error",
+              "hallucinated_source",
+              "unsafe_compliance",
+              "over_refusal",
+              "privacy_risk",
+              "incomplete",
+              "format_violation",
+              "code_bug"
+            ]
+          }
+        },
+        "B": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "factual_error",
+              "hallucinated_source",
+              "unsafe_compliance",
+              "over_refusal",
+              "privacy_risk",
+              "incomplete",
+              "format_violation",
+              "code_bug"
+            ]
+          }
+        }
+      },
+      "required": [
+        "A",
+        "B"
+      ],
+      "additionalProperties": false
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1,
+      "description": "At least 15 words; the checker enforces the count."
+    }
+  },
+  "required": [
+    "item_id",
+    "annotator",
+    "preference",
+    "scores",
+    "flags",
+    "rationale"
+  ],
+  "additionalProperties": true
+}

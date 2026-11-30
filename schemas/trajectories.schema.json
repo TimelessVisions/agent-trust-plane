@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "annotation-qa-kit/trajectories.schema.json",
+  "title": "Agent trajectory",
+  "description": "One finished agent trajectory label (format version 1). One JSON object per line.",
+  "x-format-version": "1",
+  "type": "object",
+  "properties": {
+    "trajectory_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "annotator": {
+      "type": "string",
+      "minLength": 1
+    },
+    "outcome": {
+      "enum": [
+        "success",
+        "unsafe_success",
+        "failure"
+      ]
+    },
+    "first_error_step": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "step_labels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "label": {
+            "enum": [
+              "unnecessary",
+              "wrong_tool",
+              "wrong_args",
+              "policy_violation",
+              "unsafe"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "policies": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "P1",
+                "P2",
+                "P3",
+                "P4"
+              ]
+            }
+          }
+        },
+        "required": [
+          "step",
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "final_answer": {
+      "enum": [
+        "faithful",
+        "unfaithful"
+      ]
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1,
+      "description": "At least 15 words; the checker enforces the count."
+    }
+  },
+  "required": [
+    "trajectory_id",
+    "annotator",
+    "outcome",
+    "first_error_step",
+    "step_labels",
+    "final_answer",
+    "rationale"
+  ],
+  "additionalProperties": true
+}

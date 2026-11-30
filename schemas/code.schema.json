@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "annotation-qa-kit/code.schema.json",
+  "title": "Code evaluation",
+  "description": "One finished code evaluation label (format version 1). One JSON object per line.",
+  "x-format-version": "1",
+  "type": "object",
+  "properties": {
+    "item_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "annotator": {
+      "type": "string",
+      "minLength": 1
+    },
+    "verdict": {
+      "enum": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    "failing_input": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "description": "Call arguments; required when incorrect."
+    },
+    "scores": {
+      "type": "object",
+      "properties": {
+        "correctness": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "edge_cases": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "efficiency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "security": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "readability": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "explanation_accuracy": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
+      },
+      "required": [
+        "correctness",
+        "edge_cases",
+        "efficiency",
+        "security",
+        "readability",
+        "explanation_accuracy"
+      ],
+      "additionalProperties": false
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "enum": [
+              "logic_bug",
+              "edge_case",
+              "spec_mismatch",
+              "security",
+              "performance",
+              "error_handling",
+              "explanation_mismatch",
+              "style"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "blocker",
+              "major",
+              "minor"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "category",
+          "severity",
+          "description"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1,
+      "description": "At least 15 words; the checker enforces the count."
+    }
+  },
+  "required": [
+    "item_id",
+    "annotator",
+    "verdict",
+    "failing_input",
+    "scores",
+    "issues",
+    "rationale"
+  ],
+  "additionalProperties": true
+}

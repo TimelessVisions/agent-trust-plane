@@ -22,3 +22,4 @@ jobs:
       - run: uv run annoqa validate --items data/items.jsonl data/labels/reference.jsonl
       - run: uv run annoqa datacards --check
       - run: uv run annoqa demo
+      - run: uv run annoqa schema --check

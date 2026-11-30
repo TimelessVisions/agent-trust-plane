@@ -53,6 +53,12 @@ uv run annoqa monitor --task process mywork/process.jsonl --annotator yourname
 uv run annoqa export --format dpo final.jsonl --out dpo.jsonl
 ```
 
+## Label formats and stability
+
+Every label format is published as a JSON Schema in [`schemas/`](schemas/), generated from the same constants the checkers use and checked in CI. Validate any file with `uv run annoqa schema --task safety mylabels.jsonl`, or point another tool at the schema files.
+
+**Stability promise (1.x):** within a major version, label formats only gain optional fields, and existing fields keep their names, types and allowed values. Command names and their documented options stay the same. Anything that would break an existing label file or script waits for the next major version and comes with a migration command.
+
 ## Task 1: pairwise preference
 
 A toolkit for **pairwise-preference annotation of LLM responses**, the human-feedback data used to train and evaluate AI assistants (RLHF / RLAIF, reward models, model evals).
