@@ -2,6 +2,11 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor version adds a task or a workflow; label formats may still change.
 
+## 0.9.0 (2026-11-30)
+
+### Added
+- `annoqa export --format dpo|prm|safety-eval`: preference pairs for DPO and reward models, PRM800K-style step labels for process reward models, and a safety evaluation set. One label per item is required (use `consensus` or `--annotator`); labels with format errors or mechanical contradictions are skipped and reported; every record carries its source.
+
 ## 0.8.0 (2026-11-30)
 
 ### Added

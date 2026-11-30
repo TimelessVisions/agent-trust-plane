@@ -133,7 +133,15 @@ def main(argv: list[str] | None = None) -> int:
     p_mo.add_argument("--annotator", required=True)
     p_mo.add_argument("--out", type=Path, help="write the report here (Markdown)")
 
+    p_ex = sub.add_parser("export", help="export labels as training/eval data: dpo, prm or safety-eval")
+    p_ex.add_argument("--format", required=True, choices=["dpo", "prm", "safety-eval"])
+    p_ex.add_argument("labels", type=Path, nargs="+")
+    p_ex.add_argument("--annotator", help="use only this annotator's labels")
+    p_ex.add_argument("--out", type=Path, required=True)
+
     args = parser.parse_args(argv)
+    if args.command == "export":
+        return _export(args)
     if args.command == "monitor":
         return _monitor(args)
     if args.command == "consensus":
@@ -212,6 +220,23 @@ def _safety(args: argparse.Namespace) -> int:
     n_err = sum(f.kind == "error" for f in findings)
     print(f"{len(labels)} label(s): {n_err} error(s), {sum(f.kind == 'mismatch' for f in findings)} mismatch(es)")
     return 1 if n_err else 0
+
+
+def _export(args: argparse.Namespace) -> int:
+    from annoqa.export import export
+    from annoqa.schema import read_jsonl
+
+    try:
+        rows = [o for path in args.labels for _n, o in read_jsonl(path)]
+        records, notes = export(args.format, rows, args.annotator)
+    except (OSError, LoadError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    args.out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")
+    for n in notes:
+        print(n)
+    print(f"wrote {len(records)} record(s) to {args.out}; skipped {len(notes)}")
+    return 0
 
 
 def _monitor(args: argparse.Namespace) -> int:

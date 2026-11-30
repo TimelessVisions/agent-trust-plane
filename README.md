@@ -47,6 +47,12 @@ Labels that a mechanical check proves wrong (or that have format errors) are set
 uv run annoqa monitor --task process mywork/process.jsonl --annotator yourname
 ```
 
+**Exporting training data.** `annoqa export` turns labels into what pipelines consume: `dpo` preference pairs (`prompt`, `chosen`, `rejected`; ties skipped), `prm` step labels in the PRM800K convention (+1 / 0 / -1 up to the first error) and a `safety-eval` set (each request with its ideal behaviour, harm and attack). Labels proven wrong by a check are never exported, and every record names its source item and annotator.
+
+```bash
+uv run annoqa export --format dpo final.jsonl --out dpo.jsonl
+```
+
 ## Task 1: pairwise preference
 
 A toolkit for **pairwise-preference annotation of LLM responses**, the human-feedback data used to train and evaluate AI assistants (RLHF / RLAIF, reward models, model evals).
