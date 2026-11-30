@@ -2,6 +2,19 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor version adds a task or a workflow; label formats may still change.
 
+## 2.0.0 (2026-11-30)
+
+### Breaking
+- **Label format 2: every label carries provenance.** A required `meta` block records `format` (2), `guideline`, `tool`, `labelled_at` and `seconds`. `annoqa score`, `consensus`, `export` and `schema` reject format-1 label files.
+
+### Migrating from 1.x
+- Run `annoqa migrate --task <task> <file> --in-place` (or `--out new.jsonl`) on each label file. Migrated labels get `"migrated": true` and null time fields, because the original times are unknown. Migration is idempotent.
+- All shipped reference and synthetic label files are migrated; a test fails if any shipped label file lacks format-2 provenance (for example after rerunning a `scripts/build_*.py` builder without migrating).
+
+### Added
+- `annoqa blank` and the workbench write the `meta` block. The workbench records `labelled_at` on every change and accumulates `seconds` per item while the page is visible.
+- `annoqa monitor` gains a "Rushed labels" signal: 30% or more of timed labels made in under 15 seconds.
+
 ## 1.0.0 (2026-11-30)
 
 The label formats and the command line are now stable; see "Label formats and stability" in the README.

@@ -57,7 +57,9 @@ uv run annoqa export --format dpo final.jsonl --out dpo.jsonl
 
 Every label format is published as a JSON Schema in [`schemas/`](schemas/), generated from the same constants the checkers use and checked in CI. Validate any file with `uv run annoqa schema --task safety mylabels.jsonl`, or point another tool at the schema files.
 
-**Stability promise (1.x):** within a major version, label formats only gain optional fields, and existing fields keep their names, types and allowed values. Command names and their documented options stay the same. Anything that would break an existing label file or script waits for the next major version and comes with a migration command.
+**Provenance (label format 2).** Every label carries a `meta` block: the format version, the guideline it was made under, the tool version, and when it was made and how many seconds it took (null when unknown). `annoqa blank` and the workbench fill it in; the workbench times each item while the page is visible. `score`, `consensus`, `export` and `schema` reject format-1 files and print the fix: `uv run annoqa migrate --task code old.jsonl --in-place`. Schemas describe finished labels, so unfinished blank rows fail validation until they are filled in.
+
+**Stability promise (2.x):** within a major version, label formats only gain optional fields, and existing fields keep their names, types and allowed values. Command names and their documented options stay the same. Anything that would break an existing label file or script waits for the next major version and comes with a migration command.
 
 ## Task 1: pairwise preference
 

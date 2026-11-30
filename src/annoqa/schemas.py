@@ -19,7 +19,7 @@ from typing import Any
 from annoqa.practice import ROOT
 
 SCHEMA_DIR = ROOT / "schemas"
-FORMAT_VERSION = "1"
+FORMAT_VERSION = "2"
 
 Schema = dict[str, Any]
 
@@ -49,6 +49,10 @@ def _obj(props: dict[str, Schema], required: list[str] | None = None, *, extra: 
 
 
 def _top(task: str, title: str, props: dict[str, Schema], required: list[str]) -> Schema:
+    from annoqa.provenance import META_SCHEMA
+
+    props = {**props, "meta": META_SCHEMA}
+    required = [*required, "meta"]
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": f"annotation-qa-kit/{task}.schema.json",
@@ -258,6 +262,8 @@ _TYPES = {
 def validate(value: Any, schema: Schema, path: str = "$") -> list[str]:
     """Return a list of problems; empty means valid."""
     errs: list[str] = []
+    if "const" in schema and value != schema["const"]:
+        return [f"{path}: must be {schema['const']!r}, got {value!r}"]
     if "enum" in schema and value not in schema["enum"]:
         return [f"{path}: {value!r} is not one of {schema['enum']}"]
     if "type" in schema:

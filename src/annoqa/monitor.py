@@ -10,6 +10,7 @@ were made and checks four signals that labelling platforms watch:
 - **Rationale shrinkage**: second-half rationales averaging under 60% of the first half's length.
 - **Proven-wrong labels late in the session**: more mechanically contradicted labels in the second
   half than in the first.
+- **Rushed labels** (label format 2 with time records): 30% or more of labels made in under 15 seconds.
 
 Each signal needs at least 4 labels per half; with fewer, it is reported as not measured.
 """
@@ -29,6 +30,8 @@ MIN_PER_HALF = 4
 DRIFT = 0.25
 STRAIGHT = 0.20
 SHRINK = 0.60
+RUSHED_SECONDS = 15
+RUSHED_SHARE = 0.30
 
 
 @dataclass(frozen=True)
@@ -91,6 +94,20 @@ def monitor(task: str, rows: list[dict[str, Any]], annotator: str) -> list[Signa
         w2 = sum(_words(r.get("rationale")) for r in second) / len(second)
         status = "FLAG" if w1 > 0 and w2 < SHRINK * w1 else "ok"
         signals.append(Signal("Rationale shrinkage", status, f"average {w1:.0f} words, then {w2:.0f}"))
+
+    timed = [
+        r["meta"]["seconds"]
+        for r in mine
+        if isinstance(r.get("meta"), dict) and isinstance(r["meta"].get("seconds"), (int, float))
+    ]
+    if len(timed) < 2 * MIN_PER_HALF:
+        signals.append(Signal("Rushed labels", "not measured", "needs time records (the workbench saves them)"))
+    else:
+        quick = sum(sec < RUSHED_SECONDS for sec in timed)
+        status = "FLAG" if quick / len(timed) >= RUSHED_SHARE else "ok"
+        signals.append(
+            Signal("Rushed labels", status, f"{quick} of {len(timed)} timed labels took under {RUSHED_SECONDS} s")
+        )
 
     bad = flagged(task, mine)
     n1 = sum((str(r.get(id_key)), annotator) in bad for r in first)

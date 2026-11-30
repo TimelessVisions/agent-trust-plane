@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from annoqa.agreement import cohen_kappa, interpret_kappa
+from annoqa.provenance import make_meta, require
 from annoqa.schema import read_jsonl
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -482,7 +483,7 @@ def write_blanks(directory: Path, me: str, tasks: list[str], *, force: bool = Fa
         path = directory / f"{name}.jsonl"
         if path.exists() and not force:
             raise FileExistsError(f"{path} already exists; it may hold your work (use --force to replace it)")
-        _write_jsonl(path, [t.blank(i, me) for i in t.ids()])
+        _write_jsonl(path, [{**t.blank(i, me), "meta": make_meta(name)} for i in t.ids()])
         written.append(path)
     guide = directory / "HOW-TO-LABEL.md"
     if not guide.exists() or force:
@@ -512,6 +513,7 @@ def score_all(directory: Path, me: str) -> list[TaskScore]:
             if not path.exists():
                 continue
             rows = _rows(path)
+            require(name, rows, str(path))
             for r in rows:
                 if name == "rubrics":
                     r["grader"] = me

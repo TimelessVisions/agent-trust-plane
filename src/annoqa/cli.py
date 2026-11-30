@@ -145,7 +145,15 @@ def main(argv: list[str] | None = None) -> int:
     p_sc3.add_argument("--write", action="store_true", help="regenerate schemas/*.schema.json")
     p_sc3.add_argument("--check", action="store_true", help="fail if schemas/ is out of date")
 
+    p_mg = sub.add_parser("migrate", help="upgrade label files to label format 2 (adds a provenance block)")
+    p_mg.add_argument("--task", required=True)
+    p_mg.add_argument("files", type=Path, nargs="+")
+    p_mg.add_argument("--in-place", action="store_true", help="rewrite the files")
+    p_mg.add_argument("--out", type=Path, help="write one migrated file here (single input only)")
+
     args = parser.parse_args(argv)
+    if args.command == "migrate":
+        return _migrate(args)
     if args.command == "schema":
         return _schema(args)
     if args.command == "export":
@@ -230,6 +238,28 @@ def _safety(args: argparse.Namespace) -> int:
     return 1 if n_err else 0
 
 
+def _migrate(args: argparse.Namespace) -> int:
+    from annoqa.provenance import GUIDELINES, migrate
+    from annoqa.schema import read_jsonl
+
+    if args.task not in GUIDELINES:
+        print(f"error: --task must be one of {', '.join(GUIDELINES)}", file=sys.stderr)
+        return 2
+    if args.in_place == bool(args.out) or (args.out and len(args.files) != 1):
+        print("error: use either --in-place, or --out with exactly one input file", file=sys.stderr)
+        return 2
+    for path in args.files:
+        try:
+            rows, changed = migrate(args.task, [o for _n, o in read_jsonl(path)])
+        except (OSError, LoadError, ValueError) as exc:
+            print(f"error: {path}: {exc}", file=sys.stderr)
+            return 2
+        target = path if args.in_place else args.out
+        target.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+        print(f"{path}: {changed} of {len(rows)} label(s) migrated -> {target}")
+    return 0
+
+
 def _schema(args: argparse.Namespace) -> int:
     from annoqa.schemas import build_schemas, schemas_current, validate_file, write_schemas
 
@@ -266,11 +296,16 @@ def _schema(args: argparse.Namespace) -> int:
 
 
 def _export(args: argparse.Namespace) -> int:
-    from annoqa.export import export
+    from annoqa.export import FORMATS, export
+    from annoqa.provenance import require
     from annoqa.schema import read_jsonl
 
     try:
-        rows = [o for path in args.labels for _n, o in read_jsonl(path)]
+        rows = []
+        for path in args.labels:
+            part = [o for _n, o in read_jsonl(path)]
+            require(FORMATS[args.format], part, str(path))
+            rows += part
         records, notes = export(args.format, rows, args.annotator)
     except (OSError, LoadError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -305,13 +340,18 @@ def _monitor(args: argparse.Namespace) -> int:
 
 def _consensus(args: argparse.Namespace) -> int:
     from annoqa.consensus import SUPPORTED, adjudication_log, build_consensus
+    from annoqa.provenance import require
     from annoqa.schema import read_jsonl
 
     if args.task not in SUPPORTED:
         print(f"error: consensus supports {', '.join(SUPPORTED)}", file=sys.stderr)
         return 2
     try:
-        rows = [o for path in args.labels for _n, o in read_jsonl(path)]
+        rows = []
+        for path in args.labels:
+            part = [o for _n, o in read_jsonl(path)]
+            require(args.task, part, str(path))
+            rows += part
         decisions = [o for _n, o in read_jsonl(args.decisions)] if args.decisions else []
         final, unresolved = build_consensus(args.task, rows, decisions)
     except (OSError, LoadError, ValueError) as exc:
@@ -407,7 +447,7 @@ def _practice(args: argparse.Namespace) -> int:
         return 0
     try:
         scores, target = write_results(args.dir, args.annotator, args.out)
-    except (OSError, LoadError) as exc:
+    except (OSError, LoadError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     for s in scores:

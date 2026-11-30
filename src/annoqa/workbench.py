@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from annoqa.practice import DATA, TASKS
+from annoqa.provenance import make_meta
 
 Field = dict[str, Any]
 
@@ -275,7 +276,7 @@ VIEWS = {
 def page_data(task: str, annotator: str) -> dict[str, Any]:
     t = TASKS[task]
     items, fields = VIEWS[task]()
-    blanks = [t.blank(i, annotator) for i in t.ids()]
+    blanks = [{**t.blank(i, annotator), "meta": make_meta(task)} for i in t.ids()]
     for item, blank in zip(items, blanks, strict=True):
         item["blank"] = blank
     return {

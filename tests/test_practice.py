@@ -8,6 +8,7 @@ import pytest
 
 from annoqa.cli import main
 from annoqa.practice import REFERENCES, TASKS, score_all, write_blanks, write_results
+from annoqa.provenance import make_meta
 
 
 def _ref_rows(task: str) -> list[dict[str, Any]]:
@@ -64,7 +65,8 @@ def test_planted_mistakes_are_caught_once_per_label(tmp_path: Path) -> None:
 
 def test_partial_work_is_scored_and_results_are_written(tmp_path: Path) -> None:
     facts = _ref_rows("facts")[:2]
-    _write(tmp_path / "facts.jsonl", facts + [{"item_id": "fact-006", "annotator": "me", "claims": []}])
+    unfinished = {"item_id": "fact-006", "annotator": "me", "claims": [], "meta": make_meta("facts")}
+    _write(tmp_path / "facts.jsonl", facts + [unfinished])
     scores, target = write_results(tmp_path, "me")
     (s,) = scores
     assert (s.done, s.total) == (2, 6)

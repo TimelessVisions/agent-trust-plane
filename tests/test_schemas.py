@@ -8,6 +8,7 @@ import pytest
 from annoqa.cli import main
 from annoqa.consensus import build_consensus
 from annoqa.practice import REFERENCES, TASKS
+from annoqa.provenance import make_meta
 from annoqa.schemas import build_schemas, schemas_current, validate, validate_file
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,6 +36,7 @@ def test_validator_catches_what_it_should() -> None:
     assert validate({**good, "consensus": {"method": "majority"}}, schema) == []  # extra blocks are allowed
     marks = build_schemas()["rubrics"]
     row = {"grader": "g", "task_id": "t", "version": "v1", "response_id": "a", "marks": {"r1": True}}
+    row["meta"] = make_meta("rubrics")
     assert validate(row, marks) == []
     assert validate({**row, "marks": {"r1": "yes"}}, marks)
 

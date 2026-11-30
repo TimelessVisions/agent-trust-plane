@@ -88,6 +88,15 @@ let labels = D.items.map((it) => clone(it.blank));
 try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(saved) && saved.length === labels.length) labels = saved; } catch (e) {}
 let cur = 0;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(labels)); } catch (e) {} };
+// Provenance: time spent on each item (only while the page is visible) and when it was last changed.
+let shownAt = Date.now();
+function bank() {
+  const m = labels[cur] && labels[cur].meta;
+  if (m && !document.hidden) m.seconds = Math.round((m.seconds || 0) + (Date.now() - shownAt) / 1000);
+  shownAt = Date.now(); save();
+}
+function touched() { const m = labels[cur].meta; if (m) m.labelled_at = new Date().toISOString().replace(/\.\d+Z$/, "Z"); }
+document.addEventListener("visibilitychange", () => { if (document.hidden) bank(); else shownAt = Date.now(); });
 
 function filled(f, v, item) {
   if (f.only_if && !item[f.only_if]) return true;
@@ -104,7 +113,7 @@ function itemDone(i) {
 
 function control(f, obj, item, onchange) {
   const v = get(obj, f.path);
-  const put = (x) => { set(obj, f.path, x); onchange(); };
+  const put = (x) => { set(obj, f.path, x); touched(); onchange(); };
   const id = "f" + Math.random().toString(36).slice(2, 9);
   const lbl = el("label", { for: id, class: f.required ? "req" : null }, f.label);
   if (f.type === "enum") {
@@ -133,7 +142,7 @@ function control(f, obj, item, onchange) {
     const note = el("span", { class: "hint" }, f.words ? words(v) + " / " + f.words + " words" : "");
     const inp = f.multiline ? el("textarea", { id }) : el("input", { id, type: "text" });
     inp.value = v || "";
-    inp.addEventListener("input", (e) => { set(obj, f.path, e.target.value); if (f.words) note.textContent = words(e.target.value) + " / " + f.words + " words"; save(); refreshStatus(); });
+    inp.addEventListener("input", (e) => { set(obj, f.path, e.target.value); touched(); if (f.words) note.textContent = words(e.target.value) + " / " + f.words + " words"; save(); refreshStatus(); });
     return el("div", { class: "field" }, lbl, inp, note);
   }
   if (f.type === "json") {
@@ -193,7 +202,7 @@ function control(f, obj, item, onchange) {
 }
 
 function renderNav() {
-  $("nav").replaceChildren(...D.items.map((it, i) => el("button", { type: "button", "aria-current": i === cur ? "true" : "false", onclick: () => { cur = i; render(); } },
+  $("nav").replaceChildren(...D.items.map((it, i) => el("button", { type: "button", "aria-current": i === cur ? "true" : "false", onclick: () => { bank(); cur = i; render(); } },
     el("span", { class: "dot" + (itemDone(i) ? " done" : "") }), it.id)));
 }
 function refreshStatus() {
@@ -207,8 +216,8 @@ function renderForm() {
   const onchange = () => { save(); refreshStatus(); };
   $("form").replaceChildren(el("h2", { style: "margin:0;font-size:1rem" }, "Your label for " + item.id), ...D.fields.map((f) => control(f, lb, item, onchange)),
     el("div", { class: "actions" },
-      el("button", { class: "act", type: "button", disabled: cur === 0, onclick: () => { cur--; render(); } }, "Previous"),
-      el("button", { class: "act go", type: "button", disabled: cur === D.items.length - 1, onclick: () => { cur++; render(); } }, "Next")));
+      el("button", { class: "act", type: "button", disabled: cur === 0, onclick: () => { bank(); cur--; render(); } }, "Previous"),
+      el("button", { class: "act go", type: "button", disabled: cur === D.items.length - 1, onclick: () => { bank(); cur++; render(); } }, "Next")));
 }
 function render() {
   const item = D.items[cur];
@@ -217,6 +226,7 @@ function render() {
 }
 
 function jsonl() {
+  bank();
   return labels.map((lb) => { const o = clone(lb); o[D.who_key] = D.annotator; return JSON.stringify(o); }).join("\n") + "\n";
 }
 $("title").textContent = D.title;
