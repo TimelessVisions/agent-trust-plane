@@ -2,6 +2,12 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor version adds a task or a workflow; label formats may still change.
 
+## 0.4.0 (2026-11-30)
+
+### Added
+- `data/DATACARDS.md`: a data card per dataset (purpose, size, reference label distribution, what checks it, the synthetic annotator's measured results, limitations), plus provenance that applies to all of them.
+- `annoqa datacards` regenerates the cards from the data; `annoqa datacards --check` runs in CI and fails when they are out of date.
+
 ## 0.3.0 (2026-11-30)
 
 ### Added

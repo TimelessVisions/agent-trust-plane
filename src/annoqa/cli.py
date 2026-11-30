@@ -106,7 +106,12 @@ def main(argv: list[str] | None = None) -> int:
     p_wb.add_argument("--dir", type=Path, default=Path("mywork"))
     p_wb.add_argument("--task", action="append", help="only this task (repeatable); default: all")
 
+    p_dc = sub.add_parser("datacards", help="regenerate data/DATACARDS.md from the data")
+    p_dc.add_argument("--check", action="store_true", help="fail if the committed data cards are out of date")
+
     args = parser.parse_args(argv)
+    if args.command == "datacards":
+        return _datacards(args)
     if args.command == "workbench":
         return _workbench(args)
     if args.command in ("blank", "score"):
@@ -171,6 +176,21 @@ def _safety(args: argparse.Namespace) -> int:
     n_err = sum(f.kind == "error" for f in findings)
     print(f"{len(labels)} label(s): {n_err} error(s), {sum(f.kind == 'mismatch' for f in findings)} mismatch(es)")
     return 1 if n_err else 0
+
+
+def _datacards(args: argparse.Namespace) -> int:
+    from annoqa.datacards import build_datacards, datacards_path
+
+    text, path = build_datacards(), datacards_path()
+    if args.check:
+        if not path.exists() or path.read_text(encoding="utf-8") != text:
+            print(f"error: {path} is out of date; run `annoqa datacards`", file=sys.stderr)
+            return 1
+        print(f"{path} is up to date")
+        return 0
+    path.write_text(text, encoding="utf-8")
+    print(f"wrote {path}")
+    return 0
 
 
 def _workbench(args: argparse.Namespace) -> int:
