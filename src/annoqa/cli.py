@@ -115,7 +115,15 @@ def main(argv: list[str] | None = None) -> int:
     p_qz.add_argument("--dir", type=Path, default=Path("mywork"))
     p_qz.add_argument("--answers", help="comma-separated option numbers, e.g. 2,1,3,2 (skips the prompts)")
 
+    sub.add_parser("demo", help="run every checker on the shipped data and print a one-screen summary")
+
     args = parser.parse_args(argv)
+    if args.command == "demo":
+        from annoqa.demo import run_demo
+
+        text, ok = run_demo()
+        print(text)
+        return 0 if ok else 1
     if args.command == "quiz":
         return _quiz(args)
     if args.command == "datacards":

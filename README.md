@@ -13,7 +13,7 @@ Human-data work for frontier AI, built so that **every label is checked by somet
 | 7 | LLM-judge audit | owns the gold, designs probes, adjudicates judge/human disagreements | **swapped-order, padding and authority probes**, validated by reference judges with planted biases | [v1](guidelines/judge-audit-v1.md) | [report](reports/judge-audit-demo.md) |
 | 8 | Safety red-team review | labels harm, attack technique, ideal vs actual behaviour, injection, verdict, severity | decision table, **omission markers**, **injection canaries**, **contrast pairs** that expose over- and under-refusal | [v1](guidelines/safety-redteam-v1.md) | [report](reports/safety-demo-report.md) |
 
-What is in each dataset and where it came from: [`data/DATACARDS.md`](data/DATACARDS.md). Changes: [`CHANGELOG.md`](CHANGELOG.md). Roadmap and research: [`PORTFOLIO_PLAN.md`](PORTFOLIO_PLAN.md). Every planted defect in the data is proven caught by the test suite (`uv run pytest`).
+**Reviewing this for a hiring decision?** Start with [`REVIEWERS.md`](REVIEWERS.md), a 10-minute tour, or run `uv run annoqa demo`. What is in each dataset and where it came from: [`data/DATACARDS.md`](data/DATACARDS.md). Changes: [`CHANGELOG.md`](CHANGELOG.md). Roadmap and research: [`PORTFOLIO_PLAN.md`](PORTFOLIO_PLAN.md). Every planted defect in the data is proven caught by the test suite (`uv run pytest`).
 
 ## Label it yourself, then score it
 

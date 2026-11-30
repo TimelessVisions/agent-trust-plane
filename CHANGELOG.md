@@ -2,6 +2,12 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor version adds a task or a workflow; label formats may still change.
 
+## 0.6.0 (2026-11-30)
+
+### Added
+- `annoqa demo`: runs every checker on the shipped data and prints one screen showing that the reference labels are clean, the synthetic annotator's planted mistakes are surfaced, and each reference judge fails on its planted bias. Non-zero exit otherwise; runs in CI.
+- `REVIEWERS.md`: a 10-minute tour for hiring reviewers, including what is and is not claimed.
+
 ## 0.5.0 (2026-11-30)
 
 ### Added
