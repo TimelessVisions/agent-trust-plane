@@ -32,9 +32,7 @@ if __name__ == "__main__":
             ]
             for cap in range(400, 701, 50)
         }
-        template = (
-            Path(__file__).with_name("walkthrough.html.in").read_text(encoding="utf-8")
-        )
+        template = Path(__file__).with_name("walkthrough.html.in").read_text(encoding="utf-8")
         html = template.replace("__FIXTURES__", json.dumps(data)).replace(
             "__REPORT__", json.dumps(run())
         )
