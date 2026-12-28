@@ -1,8 +1,31 @@
 # ApexTrust · One limit across three tools
 
+## Gateway and MCP integration
+
+From the repository root with Python 3.12 and uv, run
+
+```sh
+uv run python examples/apextrust/integration.py
+uv run python -m pytest tests/compat/test_apextrust_sandbox.py
+```
+
+Alternatively install agent-trust-plane==0.4.0 and mcp==2.4.1 in an isolated Python environment and run the scripts with that interpreter. The repository's existing CI runs the compat test through pytest. It checks the reference benchmark, provider and gateway unit tests, and both MCP runs.
+
+Three separately authenticated agents share a signed delegation budget scoped to order 0418. The reference ledger checks each proposal alongside ATP. A tool runs only when both allow and ATP releases the execution grant. A gateway denial is final for this run. There is no approval override in the integrated path.
+
+| Proposed value | ATP | Normal reply | Simulated lost reply |
+|---|---|---|---|
+| $200 refund | ALLOW | Receipt 1 | Receipt 1 recovered by lookup |
+| $200 credit | ALLOW | Receipt 2 | Receipt 2 recovered by lookup |
+| $200 replacement | DENY | No intent | No intent |
+
+The second run intentionally logs two MCP tool failures on stderr. These simulate lost acknowledgments after commit. The client reads provider state using the same operation key and verifies the returned amount, tool, key, status and receipt before reporting success to ATP. It never automatically resends a write. Both runs inspect the sandbox database and must finish with two receipts worth $400 and no third intent. Output JSON includes the decision trace IDs. The gateway checks trace integrity before teardown.
+
+## Reference ledger
+
 A local experiment in checking compensation across agents. A refund, store credit and replacement share a single case budget. The simulator prices each at face value in USD cents. Each action posts immediately to SQLite or stays pending for a manager. An approval applies once to the stored request and can exceed the cap. It expires after 300 simulated seconds or becomes stale if another action changes the committed balance.
 
-## Run with Python 3.12
+## Offline reference walkthrough
 
 From the repository root, run these commands. No additional packages or credentials are needed.
 
@@ -27,8 +50,8 @@ This deliberately isolates aggregation. The baseline is a simple arithmetic pred
 
 Ten separate races each issue two $300 requests through independent connections. Exactly one should post. Additional checks cover duplicate keys, changed payloads, customer and tenant isolation, invalid amounts, rejected, expired, unauthorized, stale and reused approvals.
 
-## Boundaries and next integration
+## Boundaries
 
-Standalone reference implementation. No ATP gateway calls, real users, external writes or payments. The harness supplies trusted identity, clock, case mapping and valuation. Only valid scoped requests and recorded reviews appear in the event table. SQLite serializes writers on one file. No distributed or provider-side exactly-once guarantee.
+The HTML approval example and 150 synthetic sequences exercise the separate reference model. The gateway test covers one fixed order in two modes. Identity, valuation and case mapping are fixtures. Each run has a fresh in-memory ATP gateway and temporary databases. The provider stores durable simulated receipts and implements idempotency for one order in SQLite. It is a local test double without its own authorization. Never connect it to real money.
 
-Next, map a trusted merchant and order to an ATP delegation. Use existing grant reservations and role-checked approvals. Run these traces against a mock MCP server in shadow mode, compare decisions and record disagreement. Exercise a provider timeout between dispatch and receipt, then reconcile before any retry. Keep live writes disabled until that path and independent review are complete.
+The test simulates a lost confirmation as a tool error. A transport disconnect, a gateway restart or two independent live providers require separate validation. Next, use a read-only replay of merchant-approved anonymized cases to compare actual provider receipts with intended compensation and quantify false holds.
