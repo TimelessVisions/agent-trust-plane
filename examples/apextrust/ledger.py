@@ -26,9 +26,7 @@ class Ledger:
         if type(cap) is not int or not 0 < cap <= 10**12:
             raise ValueError("invalid cap in cents")
         with closing(sqlite3.connect(self.path)) as db, db:
-            db.execute(
-                "INSERT INTO cases VALUES(?,?,?,?,0,0)", (tenant, ticket, customer, cap)
-            )
+            db.execute("INSERT INTO cases VALUES(?,?,?,?,0,0)", (tenant, ticket, customer, cap))
 
     def submit(self, tenant, ticket, customer, key, tool, cents, actor, now):
         if (
@@ -36,8 +34,7 @@ class Ledger:
             or type(cents) is not int
             or not 0 < cents <= 10**12
             or not all(
-                isinstance(x, str) and x.strip()
-                for x in (tenant, ticket, customer, key, actor)
+                isinstance(x, str) and x.strip() for x in (tenant, ticket, customer, key, actor)
             )
         ):
             return "INVALID"
