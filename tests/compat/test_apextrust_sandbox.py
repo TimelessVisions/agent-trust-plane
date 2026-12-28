@@ -40,3 +40,15 @@ def test_gateway_over_mcp():
         assert run["posted_cents"] == 40000
         assert run["decisions"][-1]["reason"] == "PAYMENT_EXCEEDS_BUDGET"
         assert len(run["verified_receipts"]) == 2
+
+
+def test_gateway_restart():
+    invoke("-m", "unittest", "test_recovery")
+    runs = json.loads(invoke("recovery.py"))
+    assert [r["crash"] for r in runs] == ["after_release", "before_commit", "after_commit"]
+    assert [r["provider_writes"] for r in runs] == [0, 0, 1]
+    assert [r["completions"] for r in runs] == [0, 0, 1]
+    assert [r["repeat"] for r in runs] == ["HELD", "HELD", "ALREADY_CONFIRMED"]
+    for run in runs:
+        assert run["revoked"] == "DELEGATION_REVOKED"
+        assert run["over_limit"] == "PAYMENT_EXCEEDS_BUDGET"
