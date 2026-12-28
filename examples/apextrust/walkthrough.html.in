@@ -1,0 +1,74 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>ApexTrust · Case 0418</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#182e2a;font:16px/1.5 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:24px 5% 55px}
+header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding-bottom:20px;border-bottom:1px solid #ccd5cc;margin-bottom:38px}strong{font-size:21px;letter-spacing:-1px}
+small,.tag,summary{font:600 11px/1.6 ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase}
+svg{vertical-align:-4px;margin-right:8px}
+h1{font:normal clamp(38px,6vw,65px)/1.03 Georgia;letter-spacing:-.05em;margin:10px 0}
+p{color:#52645f;margin:12px 0 24px;max-width:610px}
+.grid{display:grid;grid-template-columns:1fr 1.24fr;gap:16px}
+section{background:white;border:1px solid #dde2da;padding:24px;border-radius:18px}
+.dark{background:#123832;color:white;border:0;position:relative;overflow:hidden}
+.dark small{color:#c2dfd5}b{font-weight:570}
+.amount{font:normal 54px Georgia;letter-spacing:-2px;margin:12px 0}
+.track{height:13px;background:#33554e;border-radius:3px;overflow:hidden;margin-bottom:7px}
+.fill{background:#b8edb8;height:100%;transition:width .3s}
+hr{border:0;border-top:1px solid #ffffff38;margin:25px 0}
+input{width:100%;accent-color:#b8edb8;margin:15px 0;height:26px}
+.item{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:17px 0;border-bottom:1px solid #e6ebe5;font-size:15px}
+.tag{color:#135035;background:#e4f5e8;border-radius:5px;padding:4px 7px;letter-spacing:0}
+.warn{background:#fcf0d3;color:#855000}
+#why{font-size:15px;margin:16px 0;color:#354d45}
+button,a{border:1px solid #cbd6ce;color:inherit;background:transparent;border-radius:8px;padding:11px 15px;font:600 14px system-ui;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,a:hover{background:#e2ebe3}.solid,.solid:hover{background:#123832;color:white}
+nav{flex-wrap:wrap;margin:18px 0 26px}details{border-top:1px solid #cbd6ce;padding:16px 0;font-size:14px}summary{cursor:pointer}pre{overflow:auto;font-size:12px}footer{color:#566a63;font-size:12px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}section{padding:18px}header{margin-bottom:22px}hr{margin:16px 0}.amount{font-size:44px}input{margin:8px 0}.item{gap:6px;font-size:14px}strong{font-size:19px}small{font-size:10px}}
+</style>
+<main>
+<header><strong><svg width="26" height="24" viewBox="0 0 26 24" aria-hidden="true"><path fill="#123832" d="M0 23 12 1h5L5 23zm9 0 10-17 7 17h-6l-2-6-4 6Z"/></svg>ApexTrust</strong><small>Sandbox / USD</small></header>
+<small>Case 0418 &nbsp; · &nbsp; Customer recovery</small>
+<h1>Three tools. One limit.</h1>
+<p>Three agents offer compensation for the same damaged order. Each offer is worth $200. How much can they commit together?</p>
+<div class=grid>
+<section class=dark>
+<small>Committed value</small>
+<div class=amount id=total></div>
+<div class=track><div class=fill id=bar></div></div>
+<div class=row><small id=remaining></small><small id=pct></small></div>
+<hr>
+<label class=row for=cap>Case limit <b id=limit></b></label>
+<input id=cap type=range min=400 max=700 value=500 step=50>
+<div class=row><small>$400</small><small>$700</small></div>
+</section>
+<section>
+<small>Recorded decisions</small><div id=events></div>
+<div id=why aria-live=polite></div>
+<div id=choices><button id=reject>Reject</button> <button class=solid id=approve>Approve $200</button></div>
+</section></div>
+<nav><button id=reset>Reset case</button><a class=solid id=save download="case-0418.json">Export regression test ↓</a></nav>
+<details><summary>Inspect decision trace</summary><pre id=trace></pre>Run python replay.py case-0418.json with the sandbox source to check every recorded decision and balance.</details>
+<details open><summary>Benchmark · 150 synthetic cases</summary><p id=report></p>All three tools were permuted around a $500 limit. The comparison rule checks each amount alone. The test set measures boundary behavior, not real-world loss rates or another product.</details>
+<footer>Offline replay of Python / SQLite runs. Approvals are simulated. No money moves. Changing the limit starts a new run.</footer>
+</main>
+<script>
+const cases=__FIXTURES__, stats=__REPORT__, el=id=>document.getElementById(id);
+function draw(index=0){
+ const cap=Number(el('cap').value), f=cases[cap][index], rows=f.trace, used=rows.at(-1)[3]/100;
+ el('limit').textContent='$'+cap;el('total').textContent='$'+used;
+ el('bar').style.width=Math.min(100,100*used/cap)+'%';
+ el('bar').style.background=used>cap?'#ffd28d':'#b8edb8';
+ el('remaining').textContent='$'+Math.abs(cap-used)+(used>cap?' above limit':' remaining');
+ el('pct').textContent=Math.round(100*used/cap)+'%';
+ el('events').innerHTML=rows.slice(0,3).map((r,i)=>{
+ const status=i===2?rows.at(-1)[2]:r[2];
+ return '<div class=item><b>'+['Refund','Store credit','Replacement'][i]+'</b><span>$200</span><span class="tag '+(status==='ALLOW'?'':'warn')+'">'+status+'</span></div>'}).join('');
+ el('choices').hidden=rows.at(-1)[2]!=='REVIEW';
+ el('why').textContent=index===2?'Manager approved a one-time exception. The original limit stays in place.':index===1?'Manager rejected the replacement. The first two offers stand.':cap>=600?'All three fit. No approval needed.':'The replacement would exceed the case limit by $'+(600-cap)+'. A per-action check would allow all three.';
+ const raw=JSON.stringify(f,null,2);el('trace').textContent=raw;el('save').href='data:application/json;charset=utf-8,'+encodeURIComponent(raw);
+}
+el('cap').oninput=()=>draw();el('reset').onclick=()=>{el('cap').value=500;draw()};el('reject').onclick=()=>draw(1);el('approve').onclick=()=>draw(2);
+el('report').textContent=stats.over_limit+' over-limit sequences held for review. '+stats.within_limit+' within-limit sequences allowed. '+stats.race_pairs_passed+' simultaneous request pairs passed.';
+draw()
+</script></html>
