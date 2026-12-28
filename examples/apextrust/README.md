@@ -54,4 +54,35 @@ Ten separate races each issue two $300 requests through independent connections.
 
 The HTML approval example and 150 synthetic sequences exercise the separate reference model. The gateway test covers one fixed order in two modes. Identity, valuation and case mapping are fixtures. Each run has a fresh in-memory ATP gateway and temporary databases. The provider stores durable simulated receipts and implements idempotency for one order in SQLite. It is a local test double without its own authorization. Never connect it to real money.
 
-The test simulates a lost confirmation as a tool error. A transport disconnect, a gateway restart or two independent live providers require separate validation. Next, use a read-only replay of merchant-approved anonymized cases to compare actual provider receipts with intended compensation and quantify false holds.
+The test simulates a lost confirmation as a tool error. A transport disconnect, a restart across MCP transport or two independent live providers require separate validation. Next, use a read-only replay of merchant-approved anonymized cases to compare actual provider receipts with intended compensation and quantify false holds.
+
+## Restart and revocation drill
+
+Run `uv run python examples/apextrust/recovery.py` from the repository root.
+The compatibility suite runs this drill and its negative tests automatically.
+The worker uses the ATP SQLite runtime and the direct local Commerce adapter.
+Each row below uses a fresh $500 signed order delegation. The worker exits
+abruptly with code 42. A new gateway opens the same database, verifies the
+trace, and looks up the fixed $200 refund. A second reopen repeats the lookup.
+
+| Worker exit | Provider writes | First recovery | Second recovery | Completed events |
+|---|---:|---|---|---:|
+| After release, before dispatch | 0 | HELD | HELD | 0 |
+| After intent, before commit | 0 | HELD | HELD | 0 |
+| After provider commit, before acknowledgement | 1 | CONFIRMED | ALREADY_CONFIRMED | 1 |
+
+Each branch checks a different agent's $300.01 request is denied and a $300
+request is authorized. Revoking the root before execution must then prevent
+release of that $300 grant. The operator lookup path has no dispatch callback.
+Missing evidence leaves the reservation open for manual investigation. A
+malformed posted receipt stops recovery. The harness never frees an uncertain
+reservation on a timer.
+
+This is an isolated experiment. A trusted local operator controls the keys,
+provider and databases. All state is temporary. Recovery assumes one order,
+one refund trace and one sequential operator. It does not authenticate a remote
+provider, deliver background recovery, coordinate multiple recovery workers,
+or prove exactly-once execution for arbitrary tools. The separate MCP test
+still uses an in-memory gateway. Before any live pilot, isolate provider
+credentials in a separate executor and test scoped lookups with provider test
+accounts, multiple tenants and concurrent restarts.
