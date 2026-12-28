@@ -21,9 +21,7 @@ def check(actual, expected):
 def replay(db, ticket, cap, actions, review=None):
     db.start("shop", ticket, "buyer", cap)
     for key, (tool, cents) in enumerate(actions):
-        db.submit(
-            "shop", ticket, "buyer", str(key), tool, cents, "agent-" + str(key), 0
-        )
+        db.submit("shop", ticket, "buyer", str(key), tool, cents, "agent-" + str(key), 0)
     if review is not None:
         db.review("shop", "2", "manager", review, 15)
     return db.trace("shop", ticket)
@@ -87,9 +85,7 @@ def run():
 
             def simultaneous(n, case=ticket, sync=gate):
                 sync.wait(timeout=5)
-                return db.submit(
-                    "shop", case, "buyer", case + str(n), TOOLS[n], 30000, "bot", 0
-                )
+                return db.submit("shop", case, "buyer", case + str(n), TOOLS[n], 30000, "bot", 0)
 
             with ThreadPoolExecutor(2) as pool:
                 check(sorted(pool.map(simultaneous, [0, 1])), ["ALLOW", "REVIEW"])
